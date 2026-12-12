@@ -1,4 +1,4 @@
-import type { Project, Reading, ReadingState, SourceRef, SourceType, WatchEntry } from '../types.js';
+import type { ManualEntry, Project, Reading, ReadingState, SourceRef, SourceType, WatchEntry } from '../types.js';
 
 /**
  * Source readings and the watch list. Both come from shared data, so every field is checked and
@@ -75,3 +75,48 @@ export function toWatch(id: string, data: unknown): WatchEntry | null {
 export function watchedIds(watch: readonly WatchEntry[] | null): ReadonlySet<string> {
   return new Set((watch ?? []).flatMap((w) => (w.projectId ? [w.projectId] : [])));
 }
+
+export const ENTRY_MAX = 280;
+const ENTRY_STATES = ['active', 'blocked', 'parked'] as const;
+
+/** An `entries/{id}` doc, or null when it can't be read. */
+export function toEntry(id: string, data: unknown): ManualEntry | null {
+  const r = record(data);
+  if (!r) return null;
+  const projectId = text(r.projectId, 140);
+  const body = text(r.text, ENTRY_MAX);
+  const at = text(r.at, 40);
+  if (!projectId || !body || !at) return null;
+  const nextStep = text(r.nextStep, 160);
+  const state = ENTRY_STATES.find((s) => s === r.state);
+  return { id, projectId, text: body, at, ...(nextStep ? { nextStep } : {}), ...(state ? { state } : {}) };
+}
+
+/** Entries the rundown hasn't folded into the row yet (logged after the row's last write), newest first. */
+export function pendingEntries(p: Project, entries: readonly ManualEntry[] | null): ManualEntry[] {
+  const since = typeof p.updatedAt === 'string' ? p.updatedAt : '';
+  return (entries ?? []).filter((e) => e.projectId === p.id && e.at > since).sort((a, b) => (a.at < b.at ? 1 : -1));
+}
+
+/** A pending entry as a Sources line. */
+export function entryReading(e: ManualEntry): Reading {
+  const extra = [e.nextStep ? `Next: ${e.nextStep}` : '', e.state ? `State: ${e.state}` : ''].filter(Boolean).join(' · ');
+  return { type: 'manual', label: '', state: 'idle', summary: extra ? `${e.text} · ${extra}` : e.text, activityAt: e.at.slice(0, 10) };
+}
+
+/** Parses what a viewer typed for a gate; returns the ref or a one-line reason. */
+export function parseSourceInput(type: SourceType, raw: string): SourceRef | string {
+  const v = raw.trim();
+  if (type === 'github') {
+    const m = v.replace(/^https?:\/\/github\.com\//, '').replace(/\.git$|\/$/g, '');
+    return /^[\w.-]+\/[\w.-]+$/.test(m) ? { type, repo: m } : 'Use owner/name, like ericthayer/rundown-studio.';
+  }
+  if (type === 'artifact') {
+    try { const u = new URL(v); if (u.protocol === 'https:' && u.hostname === 'claude.ai') return { type, url: u.href }; } catch { /* fall through */ }
+    return 'Paste the artifact\u2019s claude.ai link.';
+  }
+  if (!v) return type === 'netlify' ? 'Enter the Netlify site name.' : 'Enter the Claude project name.';
+  return type === 'netlify' ? { type, site: v.slice(0, 140) } : { type, name: v.slice(0, 140) };
+}
+
+export const sameRef = (a: SourceRef, b: SourceRef): boolean => JSON.stringify(a) === JSON.stringify(b);

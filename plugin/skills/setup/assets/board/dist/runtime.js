@@ -7,6 +7,7 @@ import { connectPlans } from './lib/plan-store.js';
 import { connectNudges, showRows } from './lib/nudge-store.js';
 import { connectTour } from './lib/tour-store.js';
 import { connectWatch } from './lib/watch-store.js';
+import { connectEntries } from './lib/entries-store.js';
 /** No first snapshot by then → show the can't-reach state (a late snapshot still flips it to ready). */
 export const CONNECT_TIMEOUT = 12000;
 let sampler = null;
@@ -70,6 +71,7 @@ async function connect() {
     connectNudges(db);
     connectTour(db);
     connectWatch(db);
+    connectEntries(db);
     db.doc('meta/config').onSnapshot((d) => store.set({ config: toConfig(d.data()) }), () => { });
 }
 function subscribeProjects(from) {

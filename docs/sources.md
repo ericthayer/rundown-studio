@@ -16,10 +16,11 @@ Parked and stale rows that aren't watched are skipped.
 | Where | Written by | Shape |
 |---|---|---|
 | `watch/{id}` | Board page only | `{ projectId: string \| null, name, sources: SourceRef[], addedAt }`. For an existing row, id = the row id. `projectId: null` is a project with no row yet; the rundown creates the row with id = the watch id. |
+| `entries/{id}` | Board page only | Update logged by hand: `{ projectId, text, nextStep?, state?: 'active' \| 'blocked' \| 'parked', at }`. The rundown folds it into the row. It counts as applied once the row's `updatedAt` is newer than `at`, so nobody writes it back. |
 | `projects/{id}.sources` | Rundown, check-ins | `Reading[]` (below), at most 8. Replace the whole array on each run. |
 | `projects/{id}.sourceError` | Rundown, check-ins | Unchanged. Still set when any reading is `error`, so older boards keep working. |
 
-The rundown and check-ins never write `watch`, same as `notes`, `plans` and `nudges`.
+The rundown and check-ins never write `watch` or `entries`, same as `notes`, `plans` and `nudges`.
 
 ```ts
 type SourceRef =
@@ -60,3 +61,4 @@ A scheduled run can't read claude.ai Project chats. Rows that only live there st
 - Readings never write `leftOff`, `nextStep`, `decided`, `openDecisions`, `blockers` or `waitingOn`. Those come from check-ins and `STATUS.md` as before.
 - Readings never change `state`, and never un-park a row.
 - A check-in since lastRun stays authoritative.
+- An unapplied entry sets `leftOff` (its text), `nextStep` (if given, unless a check-in or an accepted nudge is newer) and `state` (if given; parked sticks). `lastActivity` = the entry's date if newer.

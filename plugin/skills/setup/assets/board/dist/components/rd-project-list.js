@@ -12,7 +12,7 @@ import { reconnect } from '../runtime.js';
 import { stalledView } from '../domain/nudges.js';
 import { setBadge, suggestionCard } from './nudge-card.js';
 import { shortDay } from '../lib/nudge-actions.js';
-import { watchedIds } from '../domain/sources.js';
+import { pendingEntries, watchedIds } from '../domain/sources.js';
 import { sourcesSection } from './sources-section.js';
 /** Keyed project list. Rows are created once per id and patched in place, so focus survives updates. */
 export class RdProjectList extends StoreElement {
@@ -23,7 +23,7 @@ export class RdProjectList extends StoreElement {
     setup() {
         this.#ul = this.ref('list');
         this.#empty = h('li', { class: 'empty' }, this.#panel.el);
-        this.watch(['projects', 'filter', 'query', 'filters', 'openId', 'status', 'link', 'day', 'notes', 'config', 'nudges', 'watch', 'meta'], () => preserveFocus(() => this.#render()));
+        this.watch(['projects', 'filter', 'query', 'filters', 'openId', 'status', 'link', 'day', 'notes', 'config', 'nudges', 'watch', 'meta', 'entries'], () => preserveFocus(() => this.#render()));
         this.listen(document, 'rd:reveal-project', (e) => this.reveal(e.detail.id));
     }
     /** Scroll a row into view (used by the priorities drawer and the icon rail). */
@@ -147,7 +147,7 @@ export class RdProjectList extends StoreElement {
             return;
         }
         const saved = (store.state.notes ?? []).filter((n) => n.kind === 'answer' && n.projectId === p.id);
-        const sig = JSON.stringify([p.nextStep, p.leftOff, p.openDecisions, p.waitingOn, p.blockers, p.decided, p.sourceError, p.sources, watched, store.state.meta.nextRun, p.area, whenLabel(p), saved, nudge, p.boardSet]);
+        const sig = JSON.stringify([p.nextStep, p.leftOff, p.openDecisions, p.waitingOn, p.blockers, p.decided, p.sourceError, p.sources, watched, store.state.meta.nextRun, pendingEntries(p, store.state.entries), p.area, whenLabel(p), saved, nudge, p.boardSet]);
         if (row.detail && sig === row.detailSig)
             return;
         const card = this.#card(p, saved, nudge, watched, () => row.btn.focus());

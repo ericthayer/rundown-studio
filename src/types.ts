@@ -70,6 +70,12 @@ export interface Reading {
  */
 export interface WatchEntry { id: string; projectId: string | null; name: string; sources: SourceRef[]; addedAt: string }
 
+/**
+ * `entries/{id}`, written only by the board page: an update logged by hand. The rundown folds it into the
+ * row; until then (row `updatedAt` older than `at`) the board shows it in the row's Sources section.
+ */
+export interface ManualEntry { id: string; projectId: string; text: string; nextStep?: string; state?: 'active' | 'blocked' | 'parked'; at: string }
+
 /** One open decision as /project-checkin writes it. `since` = ISO date it was first raised. */
 export interface DecisionItem { text: string; since?: string }
 
@@ -201,6 +207,8 @@ export interface AppState {
   nudges: Nudge[] | null;
   /** The watch list from the board db; null until the first snapshot. */
   watch: WatchEntry[] | null;
+  /** Updates logged on the board, newest first; null until the first snapshot. */
+  entries: ManualEntry[] | null;
 }
 
 export type StateKey = keyof AppState;

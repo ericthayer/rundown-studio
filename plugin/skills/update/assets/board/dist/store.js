@@ -55,4 +55,5 @@ export const store = new Store({
     rows: [],
     nudges: null,
     watch: null,
+    entries: null,
 });

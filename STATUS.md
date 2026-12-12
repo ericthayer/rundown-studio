@@ -8,10 +8,10 @@ updatedBy: claude
 Released: v1.8.1 <!-- x-release-please-version -->
 
 ## Left off
-Each project card now has a Sources section that shows what the rundown last read from GitHub, Netlify, artifacts and Claude projects. Any row can be watched so the rundown keeps reading it when it's parked or stale. The scheduled rundown is switched back on.
+Each project card now has a Sources section that shows what the rundown last read from GitHub, Netlify, artifacts and Claude projects. Any row can be watched, given sources (Add source) and updated by hand (Log update). The scheduled rundown is switched back on but still runs the old prompt.
 
 ## Next step
-Build the Add source and Log update dialogs (PR 2).
+Update the scheduled rundown and the check-in skills to read `watch` and `entries` and write `sources`.
 
 ## Blockers
 - None

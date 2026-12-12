@@ -53,7 +53,7 @@ const stub = ({ rows, meta, config }) => {
   window.__subscribes = 0;
   window.__pushMeta = (m) => subs.meta.forEach((f) => f({ id: 'run', data: () => m }));
   window.__pushConfig = (c) => subs.config.forEach((f) => f({ id: 'config', data: () => c }));
-  // Page-written collections (`notes`, `plans`, `nudges`, `viewer`, `watch`) persist in localStorage under their own keys so they
+  // Page-written collections (`notes`, `plans`, `nudges`, `viewer`, `watch`, `entries`) persist in localStorage under their own keys so they
   // survive reloads, like the board db.
   const kept = (name) => {
     const key = `__${name}`;
@@ -78,12 +78,14 @@ const stub = ({ rows, meta, config }) => {
   const viewer = kept('viewer');
   const watch = kept('watch');
   window.__watch = watch.load;
+  const entries = kept('entries');
+  window.__entries = entries.load;
   window.__notes = notes.load;
   window.__plans = plans.load;
   window.__nudges = nudges.load;
   window.__viewer = viewer.load;
   window.claude = { use: async (n) => (n === 'db' ? {
-    collection: (name) => (name === 'notes' ? notes : name === 'plans' ? plans : name === 'nudges' ? nudges : name === 'viewer' ? viewer : name === 'watch' ? watch : { onSnapshot: (f, err) => {
+    collection: (name) => (name === 'notes' ? notes : name === 'plans' ? plans : name === 'nudges' ? nudges : name === 'viewer' ? viewer : name === 'watch' ? watch : name === 'entries' ? entries : { onSnapshot: (f, err) => {
       window.__subscribes++;
       subs.rows.push(f);
       if (err) rowErrs.push(err);

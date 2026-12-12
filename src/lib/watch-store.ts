@@ -2,9 +2,9 @@
  * The `watch` collection: rows the rundown reads on every run, written only by this page. Check-ins
  * and the scheduled rundown read it and never write it.
  */
-import type { ArtifactDb, Project, WatchEntry } from '../types.js';
+import type { ArtifactDb, Project, SourceRef, WatchEntry } from '../types.js';
 import { store } from '../store.js';
-import { toWatch } from '../domain/sources.js';
+import { sameRef, toWatch } from '../domain/sources.js';
 
 export const WATCH = 'watch';
 
@@ -30,15 +30,26 @@ export function connectWatch(next: ArtifactDb): void {
  * Rejects when the board refuses; the list on screen is put back.
  */
 export async function setWatched(p: Project, on: boolean): Promise<void> {
+  const kept = (store.state.watch ?? []).find((w) => w.id === p.id);
+  await write(p, on ? { id: p.id, projectId: p.id, name: p.name, sources: kept?.sources ?? [], addedAt: kept?.addedAt || new Date().toISOString() } : null);
+}
+
+/** Adds a source to a row (watching it too). Adding one it already has changes nothing. */
+export async function addSource(p: Project, ref: SourceRef): Promise<void> {
+  const kept = (store.state.watch ?? []).find((w) => w.id === p.id);
+  const sources = kept?.sources ?? [];
+  if (kept && sources.some((s) => sameRef(s, ref))) return;
+  await write(p, { id: p.id, projectId: p.id, name: p.name, sources: [...sources, ref], addedAt: kept?.addedAt || new Date().toISOString() });
+}
+
+async function write(p: Project, entry: WatchEntry | null): Promise<void> {
   if (!db) throw new Error('no db');
   const before = store.state.watch;
   const rest = (before ?? []).filter((w) => w.id !== p.id);
-  const kept = (before ?? []).find((w) => w.id === p.id);
-  const entry: WatchEntry = { id: p.id, projectId: p.id, name: p.name, sources: kept?.sources ?? [], addedAt: kept?.addedAt || new Date().toISOString() };
-  store.set({ watch: on ? [entry, ...rest] : rest });
+  store.set({ watch: entry ? [entry, ...rest] : rest });
   try {
     const ref = db.collection(WATCH).doc(p.id);
-    if (on) { const { id: _id, ...doc } = entry; await ref.set(doc as unknown as Record<string, unknown>); } else await ref.delete();
+    if (entry) { const { id: _id, ...doc } = entry; await ref.set(doc as unknown as Record<string, unknown>); } else await ref.delete();
   } catch (e) {
     store.set({ watch: before });
     throw e;
