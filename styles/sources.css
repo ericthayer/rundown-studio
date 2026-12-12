@@ -1,0 +1,28 @@
+/* Sources section on the next-step card, the Watch toggle, and the watched-row eye. Colors from tokens only. */
+.src { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.src h4 { margin: 0 0 8px; font-size: max(var(--fs-floor), 0.8462rem); font-weight: 600; color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.src h4 small { font-weight: 400; color: var(--muted); font-size: max(var(--fs-floor), 0.8077rem); }
+.src ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.srcl { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 8px 10px; border-radius: 10px; }
+.srcl:nth-child(odd) { background: var(--chip); }
+.src-g { width: 22px; height: 22px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; box-sizing: border-box; }
+.src-g svg { width: 13px; height: 13px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.src-t { font-size: max(var(--fs-floor), 0.9231rem); line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
+.src-t b { font-weight: 600; }
+.src-ref { color: var(--muted); }
+.src-s { display: block; }
+.src-s a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 2px; }
+.src-r { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: max(var(--fs-floor), 0.8462rem); white-space: nowrap; padding-top: 2px; }
+.src-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dot-park); }
+.src-dot.ok { background: var(--dot-ok); }
+.src-dot.warn { background: var(--dot-stale); }
+.src-dot.error { background: var(--dot-block); }
+.src-empty { margin: 0; color: var(--muted); font-size: max(var(--fs-floor), 0.9231rem); line-height: 1.5; max-width: 72ch; }
+.src-act { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.sbtn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: max(var(--fs-floor), 0.8462rem); font-weight: 500; cursor: pointer; }
+.sbtn:hover { background: var(--chip); }
+.sbtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sbtn[aria-pressed="true"] { border-color: var(--ink); }
+.pitem .watch { width: 22px; height: 22px; display: grid; place-items: center; color: var(--muted); }
+.pitem .watch[hidden] { display: none; }
+.pitem .watch svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; }

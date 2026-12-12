@@ -7,10 +7,11 @@ import { h, icon, setAttr, setText } from '../lib/dom.js';
 import { needsYou } from '../domain/projects.js';
 import { initials } from '../lib/config.js';
 import { decisionCount, waits } from '../domain/signals.js';
+import { watchedIds } from '../domain/sources.js';
 import { BOARD_VERSION } from '../version.js';
 
 type NavKey = Extract<RailFilter, keyof typeof ICON>;
-export const VIEWS: readonly [NavKey, string][] = [['all', 'Home'], ['needs', 'Needs you'], ['decisions', 'Decisions'], ['waiting', 'Waiting on'], ['blocked', 'Blocked'], ['stale', 'Stale'], ['parked', 'Parked']];
+export const VIEWS: readonly [NavKey, string][] = [['all', 'Home'], ['needs', 'Needs you'], ['decisions', 'Decisions'], ['waiting', 'Waiting on'], ['blocked', 'Blocked'], ['stale', 'Stale'], ['parked', 'Parked'], ['watching', 'Watching']];
 const AREAS: readonly [NavKey, string][] = [['work', 'Work'], ['client', 'Client'], ['personal', 'Personal']];
 
 const BADGE: Partial<Record<NavKey, (ps: readonly Project[]) => number>> = {
@@ -18,6 +19,7 @@ const BADGE: Partial<Record<NavKey, (ps: readonly Project[]) => number>> = {
   decisions: decisionCount,
   waiting: (ps) => ps.filter((p) => waits(p).length > 0).length,
   blocked: (ps) => ps.filter((p) => p.state === 'blocked').length,
+  watching: (ps) => { const ids = watchedIds(store.state.watch); return ps.filter((p) => ids.has(p.id)).length; },
 };
 
 interface NavRefs { btn: HTMLButtonElement; badge: HTMLSpanElement; label: string }
@@ -38,7 +40,7 @@ export class RdSidebar extends StoreElement {
     this.ref('areas').replaceChildren(...AREAS.map(build));
     setText(this.ref('ver'), `v${BOARD_VERSION}`);
 
-    this.watch(['projects', 'filter', 'day'], (_c, s) => {
+    this.watch(['projects', 'filter', 'day', 'watch'], (_c, s) => {
       for (const [key, { btn, badge, label }] of this.#items) {
         setAttr(btn, 'aria-pressed', String(s.filter === key));
         const test = BADGE[key];

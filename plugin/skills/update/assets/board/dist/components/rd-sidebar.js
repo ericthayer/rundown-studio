@@ -6,14 +6,16 @@ import { h, icon, setAttr, setText } from '../lib/dom.js';
 import { needsYou } from '../domain/projects.js';
 import { initials } from '../lib/config.js';
 import { decisionCount, waits } from '../domain/signals.js';
+import { watchedIds } from '../domain/sources.js';
 import { BOARD_VERSION } from '../version.js';
-export const VIEWS = [['all', 'Home'], ['needs', 'Needs you'], ['decisions', 'Decisions'], ['waiting', 'Waiting on'], ['blocked', 'Blocked'], ['stale', 'Stale'], ['parked', 'Parked']];
+export const VIEWS = [['all', 'Home'], ['needs', 'Needs you'], ['decisions', 'Decisions'], ['waiting', 'Waiting on'], ['blocked', 'Blocked'], ['stale', 'Stale'], ['parked', 'Parked'], ['watching', 'Watching']];
 const AREAS = [['work', 'Work'], ['client', 'Client'], ['personal', 'Personal']];
 const BADGE = {
     needs: (ps) => ps.filter(needsYou).length,
     decisions: decisionCount,
     waiting: (ps) => ps.filter((p) => waits(p).length > 0).length,
     blocked: (ps) => ps.filter((p) => p.state === 'blocked').length,
+    watching: (ps) => { const ids = watchedIds(store.state.watch); return ps.filter((p) => ids.has(p.id)).length; },
 };
 /** Left rail: view + area filters, slim (icon-only) mode, account footer. */
 export class RdSidebar extends StoreElement {
@@ -28,7 +30,7 @@ export class RdSidebar extends StoreElement {
         this.ref('nav').replaceChildren(...VIEWS.map(build));
         this.ref('areas').replaceChildren(...AREAS.map(build));
         setText(this.ref('ver'), `v${BOARD_VERSION}`);
-        this.watch(['projects', 'filter', 'day'], (_c, s) => {
+        this.watch(['projects', 'filter', 'day', 'watch'], (_c, s) => {
             for (const [key, { btn, badge, label }] of this.#items) {
                 setAttr(btn, 'aria-pressed', String(s.filter === key));
                 const test = BADGE[key];

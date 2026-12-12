@@ -13,6 +13,8 @@ import { reconnect } from '../runtime.js';
 import { stalledView } from '../domain/nudges.js';
 import { setBadge, suggestionCard } from './nudge-card.js';
 import { shortDay } from '../lib/nudge-actions.js';
+import { watchedIds } from '../domain/sources.js';
+import { sourcesSection } from './sources-section.js';
 
 interface Row {
   li: HTMLLIElement;
@@ -25,6 +27,7 @@ interface Row {
   chipSig: string;
   time: HTMLTimeElement;
   badgeSig: string;
+  eye: HTMLSpanElement;
   detail: HTMLDivElement | null;
   detailSig: string;
 }
@@ -39,7 +42,7 @@ export class RdProjectList extends StoreElement {
   protected setup(): void {
     this.#ul = this.ref<HTMLUListElement>('list');
     this.#empty = h('li', { class: 'empty' }, this.#panel.el);
-    this.watch(['projects', 'filter', 'query', 'filters', 'openId', 'status', 'link', 'day', 'notes', 'config', 'nudges'], () => preserveFocus(() => this.#render()));
+    this.watch(['projects', 'filter', 'query', 'filters', 'openId', 'status', 'link', 'day', 'notes', 'config', 'nudges', 'watch', 'meta'], () => preserveFocus(() => this.#render()));
     this.listen(document, 'rd:reveal-project', (e) => this.reveal((e as CustomEvent<{ id: string }>).detail.id));
   }
 
@@ -92,8 +95,11 @@ export class RdProjectList extends StoreElement {
     this.#panel.busy(s.status === 'loading');
     if (!kind) return null;
     const cmd = checkinCommand();
-    const copy = panelCopy(kind, cmd, s.query);
     const filtered = Boolean(activeCount(s.filters) || s.query || s.filter !== 'all');
+    if (kind === 'nomatch' && s.filter === 'watching' && !s.query && !activeCount(s.filters)) {
+      return { kind, title: 'Nothing on the watch list', body: 'Open a project and choose Watch. Every rundown reads watched rows, even parked or stale ones.', action: { label: 'Show all projects', run: () => store.set({ filter: 'all' }) } };
+    }
+    const copy = panelCopy(kind, cmd, s.query);
     const retry = { label: 'Try again', run: () => reconnect() };
     const action = kind === 'empty' ? { label: `Run ${cmd}`, id: 'empty-cta', run: () => document.getElementById('copy-cmd-2')?.click() }
       : kind === 'nomatch' ? (filtered ? { label: 'Clear filters', run: () => store.set({ filters: { ...defaultFilters(), sort: s.filters.sort }, query: '', filter: 'all' }) } : undefined)
@@ -107,13 +113,14 @@ export class RdProjectList extends StoreElement {
     const pv = h('span', { class: 'pv' });
     const badges = h('span', { class: 'badges' });
     const time = h('time');
+    const eye = h('span', { class: 'watch', role: 'img', 'aria-label': 'Watching', title: 'Watching', hidden: true, html: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON.watching}</svg>` });
     // Pointer shortcut to the Stalled card; keyboard users get the same suggestion in the expanded row.
     const chip = h('span', { class: 'sugm', hidden: true, onclick: (e: Event) => { e.stopPropagation(); emit(this, 'rd:show-stalled', { id: p.id }); } });
     const btn = h('button', { class: 'pitem', type: 'button', 'data-fk': `row:${p.id}`, 'aria-expanded': 'false',
       onclick: () => store.set({ openId: store.state.openId === p.id ? null : p.id }) },
-      dot, name, pv, h('span', { class: 'meta' }, badges, chip, time));
+      dot, name, pv, h('span', { class: 'meta' }, eye, badges, chip, time));
     const li = h('li', { 'data-key': p.id }, btn);
-    const row: Row = { li, btn, dot, name, pv, badges, chip, chipSig: '', time, badgeSig: '', detail: null, detailSig: '' };
+    const row: Row = { li, btn, dot, name, pv, badges, eye, chip, chipSig: '', time, badgeSig: '', detail: null, detailSig: '' };
     this.#rows.set(p.id, row);
     return row;
   }
@@ -127,6 +134,8 @@ export class RdProjectList extends StoreElement {
     setText(row.pv, p.leftOff || 'No check-in yet.');
     setText(row.time, whenLabel(p));
     setAttr(row.btn, 'aria-expanded', String(open));
+    const watched = watchedIds(store.state.watch).has(p.id);
+    row.eye.hidden = !watched;
 
     const src = sourceError(p);
     const badgeSig = `${p.area ?? ''}|${p.kind ?? ''}|${src?.source ?? ''}`;
@@ -157,9 +166,9 @@ export class RdProjectList extends StoreElement {
       return;
     }
     const saved = (store.state.notes ?? []).filter((n) => n.kind === 'answer' && n.projectId === p.id);
-    const sig = JSON.stringify([p.nextStep, p.leftOff, p.openDecisions, p.waitingOn, p.blockers, p.decided, p.sourceError, p.area, whenLabel(p), saved, nudge, p.boardSet]);
+    const sig = JSON.stringify([p.nextStep, p.leftOff, p.openDecisions, p.waitingOn, p.blockers, p.decided, p.sourceError, p.sources, watched, store.state.meta.nextRun, p.area, whenLabel(p), saved, nudge, p.boardSet]);
     if (row.detail && sig === row.detailSig) return;
-    const card = this.#card(p, saved, nudge, () => row.btn.focus());
+    const card = this.#card(p, saved, nudge, watched, () => row.btn.focus());
     const detail = h('div', { class: 'pitem', style: 'padding-top:0' }, h('span'), card);
     if (row.detail) row.detail.replaceWith(detail); else row.li.append(detail);
     row.detail = detail;
@@ -167,7 +176,7 @@ export class RdProjectList extends StoreElement {
   }
 
   /** Next-step card (Primer-style): icon tile, heading, description, detail groups, meta footer. */
-  #card(p: Project, saved: readonly LockedNote[], nudge: Nudge | undefined, refocus: () => void): HTMLElement {
+  #card(p: Project, saved: readonly LockedNote[], nudge: Nudge | undefined, watched: boolean, refocus: () => void): HTMLElement {
     const aged = (label: string, age: number | null): Kid[] => [label, age === null ? null : h('span', { class: 'ns-age' }, ` · ${ageLabel(age)}`)];
     const src = sourceError(p);
     const groups = ([
@@ -189,6 +198,7 @@ export class RdProjectList extends StoreElement {
       nudge ? suggestionCard(p, nudge, 'row', refocus) : null,
       groups.length ? h('div', { class: 'ns-groups' }, groups) : null,
       saved.length ? this.#saved(p, saved) : null,
+      sourcesSection(p, watched),
       h('footer', { class: 'ns-meta' },
         h('span', {}, icon(UI.calendar), when === 'parked' ? 'Parked' : when.charAt(0).toUpperCase() + when.slice(1)),
         area ? h('span', {}, icon(ICON[area]), AREA_LABEL[area]) : null));

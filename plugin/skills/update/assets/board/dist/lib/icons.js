@@ -7,6 +7,7 @@ export const ICON = {
     blocked: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
     stale: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
     parked: '<path d="M6 4h12v16l-6-4-6 4z"/>',
+    watching: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
     work: '<rect x="4" y="7" width="16" height="12" rx="2"/><path d="M9 7V5h6v2"/>',
     client: '<path d="M4 20c1-4 4-6 8-6s7 2 8 6"/><circle cx="12" cy="8" r="4"/>',
     personal: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
@@ -34,6 +35,14 @@ export const UI = {
     down: '<path d="m7 10 5 5 5-5"/>',
     close: '<path d="M7 7l10 10M17 7 7 17"/>',
     plus: '<path d="M12 6v12M6 12h12"/>',
+};
+/** One glyph per source gate (Sources section on the next-step card). */
+export const SOURCE = {
+    github: '<path d="M9 19c-4 1.5-4-2-6-2m12 4v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',
+    netlify: '<path d="M12 3 21 12 12 21 3 12z"/><path d="M8 12h8M12 8v8"/>',
+    artifact: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h5"/>',
+    'claude-project': '<path d="M4 7h6l2 2h8v9H4z"/>',
+    manual: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
 };
 /**
  * Priority artwork. Gradient ids must be unique per document, so each placement passes its own
