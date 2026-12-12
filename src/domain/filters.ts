@@ -2,6 +2,7 @@ import type { AppState, DueWindow, Flag, Kind, Project, ProjectState, RailFilter
 import { daysSince, daysUntil } from '../lib/dates.js';
 import { byPriority, isArea, needsYou, strings } from './projects.js';
 import { decisions, waits } from './signals.js';
+import { watchedIds } from './sources.js';
 
 export const defaultFilters = (): ToolbarFilters => ({ status: [], updated: 'any', due: 'any', kind: [], flags: [], sort: 'needs' });
 
@@ -89,7 +90,8 @@ function passToolbar(p: Project, f: ToolbarFilters): boolean {
   });
 }
 
-function passRail(p: Project, filter: RailFilter): boolean {
+function passRail(p: Project, filter: RailFilter, watched: ReadonlySet<string>): boolean {
+  if (filter === 'watching') return watched.has(p.id);
   if (filter === 'needs') return needsYou(p);
   if (filter === 'decisions') return p.state !== 'parked' && decisions(p).length > 0;
   if (filter === 'waiting') return waits(p).length > 0;
@@ -108,9 +110,10 @@ let memo: { key: unknown[]; result: Project[] } | null = null;
 
 /** Visible, sorted projects for the current state. Memoized on its inputs. */
 export function visibleProjects(s: Readonly<AppState>): Project[] {
-  const key = [s.projects, s.filter, s.query, s.filters, s.day];
+  const key = [s.projects, s.filter, s.query, s.filters, s.day, s.watch];
   if (memo && memo.key.every((k, i) => Object.is(k, key[i]))) return memo.result;
-  const result = s.projects.filter((p) => passRail(p, s.filter) && passToolbar(p, s.filters) && passQuery(p, s.query)).sort(SORT[s.filters.sort] ?? SORT.needs);
+  const watched = watchedIds(s.watch);
+  const result = s.projects.filter((p) => passRail(p, s.filter, watched) && passToolbar(p, s.filters) && passQuery(p, s.query)).sort(SORT[s.filters.sort] ?? SORT.needs);
   memo = { key, result };
   return result;
 }

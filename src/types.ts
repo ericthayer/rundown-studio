@@ -25,6 +25,8 @@ export interface Project {
   waitingOn?: unknown;
   /** `SourceError` written by a check-in that couldn't reach the project's repo or source; cleared on the next good one. */
   sourceError?: unknown;
+  /** `Reading`s the scheduled rundown wrote, one per source the row is read from (GitHub, Netlify, artifact, Claude project). */
+  sources?: unknown;
   /** ISO time of the last write, and who wrote it (`checkin` or `rundown`). Ends a board-set overlay when `checkin`. */
   updatedAt?: string;
   updatedBy?: string;
@@ -37,6 +39,42 @@ export interface BoardSet { kind: NudgeKind; text: string; at: string }
 
 /** A source the last check-in couldn't reach, e.g. `{source: 'GitHub', since: '2026-10-22'}`. */
 export interface SourceError { source: string; detail?: string; since?: string }
+
+/** Where a row's work lives. The rundown reads each one on every run; see docs/sources.md. */
+export type SourceType = 'github' | 'netlify' | 'artifact' | 'claude-project';
+export type SourceRef =
+  | { type: 'github'; repo: string }
+  | { type: 'netlify'; site: string }
+  | { type: 'artifact'; url: string }
+  | { type: 'claude-project'; name: string };
+
+/** ok = read fine; warn = read, but something needs a look (failed deploy, old PR); error = couldn't read; idle = nothing new. */
+export type ReadingState = 'ok' | 'warn' | 'error' | 'idle';
+
+/** One source's latest reading on a row, written by the rundown. `manual` = an update logged on the board. */
+export interface Reading {
+  type: SourceType | 'manual';
+  label: string;
+  state: ReadingState;
+  summary: string;
+  url?: string;
+  /** ISO date of the newest activity the source showed. */
+  activityAt?: string;
+  /** ISO time the rundown read it. */
+  checkedAt?: string;
+}
+
+/**
+ * `watch/{id}`, written only by the board page: a row (or a project with no row yet, `projectId: null`)
+ * the rundown reads on every run even when it's parked or stale. For an existing row, id = the row id.
+ */
+export interface WatchEntry { id: string; projectId: string | null; name: string; sources: SourceRef[]; addedAt: string }
+
+/**
+ * `entries/{id}`, written only by the board page: an update logged by hand. The rundown folds it into the
+ * row; until then (row `updatedAt` older than `at`) the board shows it in the row's Sources section.
+ */
+export interface ManualEntry { id: string; projectId: string; text: string; nextStep?: string; state?: 'active' | 'blocked' | 'parked'; at: string }
 
 /** One open decision as /project-checkin writes it. `since` = ISO date it was first raised. */
 export interface DecisionItem { text: string; since?: string }
@@ -113,7 +151,7 @@ export interface BoardConfig {
   pluginVersion?: string;
 }
 
-export type RailFilter = 'all' | 'needs' | 'decisions' | 'waiting' | 'blocked' | 'stale' | 'parked' | Area;
+export type RailFilter = 'all' | 'needs' | 'decisions' | 'waiting' | 'blocked' | 'stale' | 'parked' | 'watching' | Area;
 export type SortKey = 'needs' | 'priority' | 'recent' | 'due' | 'name';
 export type UpdatedWindow = 'any' | 'today' | 'week' | 'month' | 'old';
 export type DueWindow = 'any' | 'overdue' | 'week' | 'has' | 'none';
@@ -167,6 +205,10 @@ export interface AppState {
   rows: Project[];
   /** Stale-work nudges from the board db; null until the first snapshot. */
   nudges: Nudge[] | null;
+  /** The watch list from the board db; null until the first snapshot. */
+  watch: WatchEntry[] | null;
+  /** Updates logged on the board, newest first; null until the first snapshot. */
+  entries: ManualEntry[] | null;
 }
 
 export type StateKey = keyof AppState;

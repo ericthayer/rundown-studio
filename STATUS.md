@@ -1,6 +1,6 @@
 ---
 state: active
-updated: 2026-11-08
+updated: 2026-12-12
 updatedBy: claude
 ---
 # Status
@@ -8,10 +8,10 @@ updatedBy: claude
 Released: v1.8.1 <!-- x-release-please-version -->
 
 ## Left off
-Skipping or finishing the first-run tour is now saved on the board (`viewer/tour`), so it no longer restarts on every reload. Settings → Help → Take the tour still replays it.
+Each project card now has a Sources section that shows what the rundown last read from GitHub, Netlify, artifacts and Claude projects. Any row can be watched, given sources (Add source) and updated by hand (Log update). The scheduled rundown is switched back on but still runs the old prompt.
 
 ## Next step
-Merge the tour fix and its release PR, then republish Board B.
+Update the scheduled rundown and the check-in skills to read `watch` and `entries` and write `sources`.
 
 ## Blockers
 - None
@@ -20,4 +20,5 @@ Merge the tour fix and its release PR, then republish Board B.
 - Nobody
 
 ## Open decisions
-- None
+- Run the rundown on weekdays instead of Mon and Fri? · since 2026-12-11
+- Move the scheduled rundown from Haiku to Sonnet? · since 2026-12-11
