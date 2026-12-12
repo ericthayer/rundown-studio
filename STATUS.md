@@ -5,7 +5,7 @@ updatedBy: claude
 ---
 # Status
 
-Released: v1.8.1 <!-- x-release-please-version -->
+Released: v1.9.0 <!-- x-release-please-version -->
 
 ## Left off
 Each project card now has a Sources section that shows what the rundown last read from GitHub, Netlify, artifacts and Claude projects. Any row can be watched, given sources (Add source) and updated by hand (Log update). The scheduled rundown is switched back on but still runs the old prompt.

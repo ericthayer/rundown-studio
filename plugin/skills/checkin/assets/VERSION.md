@@ -1,1 +1,1 @@
-Rundown plugin version: 1.8.1 <!-- x-release-please-version -->
+Rundown plugin version: 1.9.0 <!-- x-release-please-version -->
