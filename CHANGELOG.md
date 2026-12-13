@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/ericthayer/rundown-studio/compare/rundown-studio-v1.8.1...rundown-studio-v1.9.0) (2026-12-12)
+
+
+### Features
+
+* **sources:** source readings, watch list, Add source and Log update ([#48](https://github.com/ericthayer/rundown-studio/issues/48)) ([4e0180f](https://github.com/ericthayer/rundown-studio/commit/4e0180f4b18889a8cddb20bdf42fa8d2ef3371bf))
+
 ## [1.8.1](https://github.com/ericthayer/rundown-studio/compare/rundown-studio-v1.8.0...rundown-studio-v1.8.1) (2026-11-18)
 
 
